@@ -104,9 +104,8 @@ internal object PeerJsBinaryPack {
                     writeSigned(out, integer, 4)
                 }
                 else -> {
-                    out.write(0xcb)
-                    val bits = java.lang.Double.doubleToLongBits(number)
-                    writeUnsigned(out, bits, 8)
+                    out.write(0xd3)
+                    writeSigned(out, integer, 8)
                 }
             }
         } else {
@@ -162,7 +161,7 @@ internal object PeerJsBinaryPack {
                     0xd0 -> JsonPrimitive(readSigned(1))
                     0xd1 -> JsonPrimitive(readSigned(2))
                     0xd2 -> JsonPrimitive(readSigned(4))
-                    0xd3 -> JsonPrimitive(readSigned(8).toString())
+                    0xd3 -> JsonPrimitive(readSigned(8))
                     0xcb -> JsonPrimitive(java.lang.Double.longBitsToDouble(readUnsigned(8)).toString())
                     0xd8 -> JsonPrimitive(readUtf8(readUnsigned(2).toInt()))
                     0xd9 -> JsonPrimitive(readUtf8(readUnsigned(4).toInt()))
