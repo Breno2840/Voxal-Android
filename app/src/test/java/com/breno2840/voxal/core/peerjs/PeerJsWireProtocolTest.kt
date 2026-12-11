@@ -11,7 +11,7 @@ class PeerJsWireProtocolTest {
         val url = PeerJsWireProtocol.idUrl(PeerJsSignalingClient.Config(), 1_700_000_000_000L, 500_000)
         assertEquals("https", url.scheme)
         assertEquals("0.peerjs.com", url.host)
-        assertEquals("/peerjs/peerjs/id", url.encodedPath)
+        assertEquals("/peerjs/id", url.encodedPath)
         assertEquals("1.5.4", url.queryParameter("version"))
         assertEquals("17000000000000.5", url.queryParameter("ts"))
     }
