@@ -13,7 +13,7 @@ class PeerJsWireProtocolTest {
         assertEquals("0.peerjs.com", url.host)
         assertEquals("/peerjs/id", url.encodedPath)
         assertEquals("1.5.4", url.queryParameter("version"))
-        assertEquals("17000000000000.5", url.queryParameter("ts"))
+        assertEquals("1700000000000.5", url.queryParameter("ts"))
     }
 
     @Test

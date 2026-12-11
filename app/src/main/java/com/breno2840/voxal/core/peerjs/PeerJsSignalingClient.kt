@@ -46,6 +46,7 @@ class PeerJsSignalingClient(
     private val closed = AtomicBoolean(false)
     private val random = SecureRandom()
     private val scheduler: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor()
+    private val ioExecutor = Executors.newSingleThreadExecutor()
     @Volatile private var socket: WebSocket? = null
     @Volatile private var listener: Listener? = null
     @Volatile private var peerId: String? = null
@@ -54,7 +55,7 @@ class PeerJsSignalingClient(
     fun connect(listener: Listener) {
         check(this.listener == null) { "This signaling client has already been used." }
         this.listener = listener
-        Executors.newSingleThreadExecutor().execute {
+        ioExecutor.execute {
             try {
                 val id = requestPeerId()
                 if (closed.get()) return@execute
@@ -119,6 +120,7 @@ class PeerJsSignalingClient(
     fun close() {
         if (!closed.compareAndSet(false, true)) return
         scheduler.shutdownNow()
+        ioExecutor.shutdownNow()
         socket?.close(1000, "Client closed")
         socket = null
     }
@@ -156,7 +158,7 @@ internal object PeerJsWireProtocol {
             .host(config.host)
             .port(config.port)
             .encodedPath("${basePath}${config.apiKey}/id")
-            .addQueryParameter("ts", "${timestamp}${nonce / 1_000_000.0}")
+            .addQueryParameter("ts", (timestamp.toDouble() + nonce / 1_000_000.0).toString())
             .addQueryParameter("version", config.peerJsVersion)
             .build()
     }
