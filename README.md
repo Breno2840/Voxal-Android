@@ -11,7 +11,7 @@ Criar uma implementação Android nativa, sem navegador, WebView ou camada Capac
 - Kotlin + Jetpack Compose + Material 3
 - Android nativo (sem Flutter, Java de aplicação ou layouts XML)
 - WebRTC nativo para áudio P2P
-- Cliente de sinalização compatível com PeerJS
+- Cliente de sinalização compatível com PeerJS 1.5.4
 - Protocolo de sala compatível com Voxal protocol v5
 - Identificador: `com.breno2840.voxal`
 
@@ -31,19 +31,12 @@ Referências:
 
 ## Estado atual
 
-A base Kotlin/Compose e o primeiro codec JSON do protocolo de sala estão implementados, com testes unitários para o handshake `hello`, heartbeat, estado de participantes e tolerância a campos desconhecidos.
+A base Kotlin/Compose, o codec JSON do protocolo de sala e a primeira camada de conexão ao broker PeerJS estão implementados. O cliente já solicita um ID, abre o WebSocket PeerJS e reconhece a abertura do broker. Os envelopes de sinalização `OFFER`, `ANSWER` e `CANDIDATE` agora têm modelos e testes unitários próprios.
 
-**Ainda não há transporte PeerJS/WebSocket nem chamadas WebRTC interoperáveis.** Essa será a próxima etapa; a implementação só será considerada compatível após testes reais com o Voxal original.
+**A interoperabilidade ainda não está concluída.** A próxima etapa é implementar a negociação PeerJS DataConnection sobre WebRTC, incluindo criação e resposta SDP, troca de ICE candidates, abertura do DataChannel e serialização de mensagens compatível com o Voxal original. Depois disso será possível validar entrada em salas reais; a malha de áudio WebRTC virá em seguida.
 
 ## Desenvolvimento
 
-Abra o projeto no Android Studio. O workflow do GitHub Actions executa `:app:assembleDebug` a cada push na branch `main`.
+Abra o projeto no Android Studio. O workflow do GitHub Actions executa os testes unitários e `:app:assembleDebug` a cada push na branch `main`.
 
 A licença de distribuição do cliente será definida antes da publicação. Consulte as licenças e atribuições de todas as dependências utilizadas.
-
-
-## PeerJS signaling transport
-
-The first native broker layer follows the original Voxal-bundled PeerJS **1.5.4** conventions: PeerServer ID allocation (`/peerjs/id`), the `/peerjs` WebSocket endpoint, `OPEN` broker notification, JSON signaling frames and the five-second broker heartbeat. The transport is separate from the Voxal room-message codec.
-
-This is not yet a complete PeerJS client: DataConnection SDP negotiation, ICE candidate routing, remote peer lifecycle and the WebRTC audio mesh remain to be implemented and tested against the original app. A successful WebSocket connection alone does not establish room interoperability.
