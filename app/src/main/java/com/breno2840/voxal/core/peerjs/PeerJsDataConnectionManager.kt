@@ -105,6 +105,14 @@ class PeerJsDataConnectionManager(
                         listener.onError(peerId, "Could not decode PeerJS $serialization message.", it)
                         return
                     }
+                    val peerControl = runCatching {
+                        Json.parseToJsonElement(message).jsonObject["__peerData"]
+                            ?.jsonObject?.get("type")?.jsonPrimitive?.contentOrNull
+                    }.getOrNull()
+                    if (peerControl == "close") {
+                        close()
+                        return
+                    }
                     listener.onMessage(this@DataConnection, message)
                 }
             })
@@ -288,6 +296,7 @@ class PeerJsDataConnectionManager(
     }
 
     private val connections = ConcurrentHashMap<String, DataConnection>()
+    private val pendingSignalingMessages = ConcurrentHashMap<String, MutableList<PeerJsServerMessage>>()
     private val closed = AtomicBoolean(false)
 
     /** Starts an outgoing PeerJS DataConnection using JSON serialization. */
@@ -313,6 +322,11 @@ class PeerJsDataConnectionManager(
     fun handleBrokerMessage(message: PeerJsServerMessage) {
         if (closed.get()) return
         val peerId = message.sourcePeerId ?: return
+        if (message.type == "LEAVE") {
+            connections.values.filter { it.peerId == peerId }.forEach(DataConnection::close)
+            pendingSignalingMessages.keys.removeAll { it.startsWith("$peerId::") }
+            return
+        }
         val payload = message.payload
         val type = payload["type"]?.jsonPrimitive?.contentOrNull
         if (type != "data") return
@@ -338,9 +352,15 @@ class PeerJsDataConnectionManager(
                 connections[key(peerId, connectionId)] = incoming
                 listener.onIncomingConnection(incoming)
                 incoming.acceptOffer(sdpType, sdpText)
+                val queued = pendingSignalingMessages.remove(key(peerId, connectionId)).orEmpty()
+                queued.forEach(::handleBrokerMessage)
             }
 
             "ANSWER" -> {
+                if (connection == null) {
+                    queueSignalingMessage(peerId, connectionId, message)
+                    return
+                }
                 val sdp = payload["sdp"]?.jsonObject ?: return
                 val sdpType = sdp["type"]?.jsonPrimitive?.contentOrNull ?: return
                 val sdpText = sdp["sdp"]?.jsonPrimitive?.contentOrNull ?: return
@@ -348,6 +368,10 @@ class PeerJsDataConnectionManager(
             }
 
             "CANDIDATE" -> {
+                if (connection == null) {
+                    queueSignalingMessage(peerId, connectionId, message)
+                    return
+                }
                 val candidateJson = payload["candidate"]?.jsonObject ?: return
                 val candidateText = candidateJson["candidate"]?.jsonPrimitive?.contentOrNull ?: return
                 val mid = candidateJson["sdpMid"]?.jsonPrimitive?.contentOrNull
@@ -356,14 +380,21 @@ class PeerJsDataConnectionManager(
                 connection?.addRemoteCandidate(candidate)
             }
 
-            "LEAVE" -> connections.values.filter { it.peerId == peerId }.forEach(DataConnection::close)
         }
+    }
+
+    private fun queueSignalingMessage(peerId: String, connectionId: String, message: PeerJsServerMessage) {
+        val queue = pendingSignalingMessages.computeIfAbsent(key(peerId, connectionId)) {
+            java.util.Collections.synchronizedList(mutableListOf())
+        }
+        queue += message
     }
 
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
         connections.values.toList().forEach(DataConnection::close)
         connections.clear()
+        pendingSignalingMessages.clear()
     }
 
     private fun createConnection(
