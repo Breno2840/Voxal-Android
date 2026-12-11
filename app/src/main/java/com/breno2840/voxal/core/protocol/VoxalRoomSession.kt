@@ -40,6 +40,7 @@ class VoxalRoomSession(
     }
 
     private val closed = AtomicBoolean(false)
+    private val heartbeatMonitorStarted = AtomicBoolean(false)
     @Volatile private var roomId: String? = null
     @Volatile private var localPeerId: String? = null
     @Volatile private var hostConnection: PeerJsDataConnectionManager.DataConnection? = null
@@ -185,7 +186,9 @@ class VoxalRoomSession(
     }
 
     private fun startHeartbeatMonitor() {
+        if (!heartbeatMonitorStarted.compareAndSet(false, true)) return
         lastHostMessageAt = now()
+        send(codec.encodeHeartbeat(now()))
         scheduler.scheduleAtFixedRate({
             if (closed.get() || !joined) return@scheduleAtFixedRate
             if (now() - lastHostMessageAt > VoxalProtocol.HOST_HEARTBEAT_TIMEOUT_MS) {
