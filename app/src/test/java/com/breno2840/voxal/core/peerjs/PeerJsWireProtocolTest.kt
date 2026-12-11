@@ -34,7 +34,7 @@ class PeerJsWireProtocolTest {
             host = "signal.example.org", port = 9000, path = "custom", secure = false
         )
         assertEquals(
-            "http://signal.example.org:9000/custom/peerjs/id?ts=42.0&version=1.5.4",
+            "http://signal.example.org:9000/custom/peerjs/id?ts=42&version=1.5.4",
             PeerJsWireProtocol.idUrl(config, 42, 0).toString()
         )
     }

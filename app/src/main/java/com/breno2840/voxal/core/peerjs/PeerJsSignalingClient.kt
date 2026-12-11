@@ -12,6 +12,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.IOException
+import java.math.BigDecimal
 import java.security.SecureRandom
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
@@ -158,7 +159,7 @@ internal object PeerJsWireProtocol {
             .host(config.host)
             .port(config.port)
             .encodedPath("${basePath}${config.apiKey}/id")
-            .addQueryParameter("ts", (timestamp.toDouble() + nonce / 1_000_000.0).toString())
+            .addQueryParameter("ts", BigDecimal.valueOf(timestamp).add(BigDecimal.valueOf(nonce.toLong(), 6)).stripTrailingZeros().toPlainString())
             .addQueryParameter("version", config.peerJsVersion)
             .build()
     }
