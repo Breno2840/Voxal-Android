@@ -83,6 +83,41 @@ class VoxalMessageCodec(
         )
     }
 
+
+    /**
+     * Applies incremental roster messages from the room host. Full peer-list
+     * messages remain authoritative for deputy/successor election metadata.
+     */
+    fun applyRosterUpdate(current: VoxalPeerList, message: VoxalInboundMessage): VoxalPeerList {
+        val peerId = message.payload.string("peerId")?.takeIf { it.isNotBlank() }
+            ?: return current
+        val peers = current.peers.toMutableList()
+        when (message.type) {
+            VoxalProtocol.Message.PEER_JOINED -> {
+                val peer = VoxalPeer(
+                    id = peerId,
+                    pseudo = message.payload.string("pseudo") ?: peerId,
+                    pseudoColor = message.payload.string("pseudoColor"),
+                    protocolVersion = message.payload.int("protocolVersion")
+                )
+                val index = peers.indexOfFirst { it.id == peerId }
+                if (index >= 0) peers[index] = peer else peers.add(peer)
+            }
+            VoxalProtocol.Message.PEER_LEFT -> peers.removeAll { it.id == peerId }
+            VoxalProtocol.Message.PEER_RENAMED -> {
+                val index = peers.indexOfFirst { it.id == peerId }
+                if (index >= 0) {
+                    val previous = peers[index]
+                    peers[index] = previous.copy(
+                        pseudo = message.payload.string("pseudo") ?: previous.pseudo,
+                        pseudoColor = message.payload.string("pseudoColor") ?: previous.pseudoColor
+                    )
+                }
+            }
+        }
+        return current.copy(peers = peers)
+    }
+
     private fun decodePeer(element: JsonElement): VoxalPeer? {
         val value = runCatching { element.jsonObject }.getOrNull() ?: return null
         val id = value.string("id")?.takeIf { it.isNotBlank() } ?: return null
