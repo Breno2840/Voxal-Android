@@ -31,9 +31,9 @@ Referências:
 
 ## Estado atual
 
-A base Kotlin/Compose, o codec JSON do protocolo de sala e a primeira camada de conexão ao broker PeerJS estão implementados. O cliente já solicita um ID, abre o WebSocket PeerJS e reconhece a abertura do broker. Os envelopes de sinalização `OFFER`, `ANSWER` e `CANDIDATE` agora têm modelos e testes unitários próprios.
+A base Kotlin/Compose, o codec JSON do protocolo de sala e a conexão ao broker PeerJS estão implementados. O cliente solicita um ID, abre o WebSocket PeerJS e processa mensagens do broker. A primeira implementação da negociação PeerJS DataConnection também foi adicionada: cria DataChannels WebRTC confiáveis, troca SDP/ICE pelo broker e usa JSON para que o cliente original aceite a conexão.
 
-**A interoperabilidade ainda não está concluída.** A próxima etapa é implementar a negociação PeerJS DataConnection sobre WebRTC, incluindo criação e resposta SDP, troca de ICE candidates, abertura do DataChannel e serialização de mensagens compatível com o Voxal original. Depois disso será possível validar entrada em salas reais; a malha de áudio WebRTC virá em seguida.
+**A interoperabilidade ainda não está concluída.** Nesta etapa, a conexão de saída anuncia `serialization: "json"`, compatível com o PeerJS original. A recepção de conexões iniciadas pelo Voxal original ainda precisa do decodificador BinaryPack, pois o `peer.connect()` atual do original usa a serialização binária padrão. Também falta integrar a camada de conexão ao fluxo de sala da interface, validar ICE/TURN em redes reais e implementar a malha de áudio WebRTC. Os testes unitários e a compilação verificam a estrutura do protocolo, mas não substituem o teste entre dois dispositivos.
 
 ## Desenvolvimento
 
