@@ -164,8 +164,12 @@ internal object PeerJsWireProtocol {
             .build()
     }
 
+    /**
+     * HttpUrl accepts only HTTP(S) schemes. OkHttp's newWebSocket converts
+     * the resulting https/http request URL to wss/ws internally.
+     */
     fun webSocketUrl(config: PeerJsSignalingClient.Config, peerId: String, token: String): HttpUrl {
-        val scheme = if (config.secure) "wss" else "ws"
+        val scheme = if (config.secure) "https" else "http"
         return HttpUrl.Builder()
             .scheme(scheme)
             .host(config.host)
