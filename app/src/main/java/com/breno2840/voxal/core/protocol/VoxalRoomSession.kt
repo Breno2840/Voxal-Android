@@ -5,7 +5,6 @@ import com.breno2840.voxal.core.peerjs.PeerJsServerMessage
 import com.breno2840.voxal.core.peerjs.PeerJsSignalingClient
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
-import org.webrtc.PeerConnection
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
@@ -30,6 +29,7 @@ class VoxalRoomSession(
         fun onConnecting(roomId: String) {}
         fun onLocalPeerId(peerId: String) {}
         fun onJoined(room: VoxalPeerList) {}
+        fun onRosterChanged(room: VoxalPeerList) {}
         fun onMessage(message: VoxalInboundMessage) {}
         fun onPseudoAssigned(pseudo: String, pseudoColor: String?) {}
         fun onRedirect(roomId: String) {}
@@ -46,6 +46,7 @@ class VoxalRoomSession(
     @Volatile private var hostConnection: PeerJsDataConnectionManager.DataConnection? = null
     @Volatile private var dataConnections: PeerJsDataConnectionManager? = null
     @Volatile private var joined = false
+    @Volatile private var currentPeerList: VoxalPeerList? = null
     @Volatile private var helloSent = false
     @Volatile private var lastHostMessageAt = 0L
     @Volatile private var pseudo = "Voxal user"
@@ -141,10 +142,24 @@ class VoxalRoomSession(
 
                         VoxalProtocol.Message.PEER_LIST -> {
                             val peerList = codec.decodePeerList(message) ?: return
+                            currentPeerList = peerList
                             joined = true
                             lastHostMessageAt = now()
                             startHeartbeatMonitor()
                             listener.onJoined(peerList)
+                        }
+
+                        VoxalProtocol.Message.PEER_JOINED,
+                        VoxalProtocol.Message.PEER_LEFT,
+                        VoxalProtocol.Message.PEER_RENAMED -> {
+                            val previous = currentPeerList
+                            if (previous != null) {
+                                val updated = codec.applyRosterUpdate(previous, message)
+                                if (updated != previous) {
+                                    currentPeerList = updated
+                                    listener.onRosterChanged(updated)
+                                }
+                            }
                         }
 
                         else -> Unit
@@ -169,6 +184,7 @@ class VoxalRoomSession(
     private fun connectToHost(hostId: String) {
         if (closed.get()) return
         joined = false
+        currentPeerList = null
         helloSent = false
         hostConnection?.close()
         hostConnection = null
