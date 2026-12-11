@@ -4,7 +4,7 @@ Cliente Android nativo do [Voxal](https://github.com/ErwannRobin/Voxal), desenvo
 
 ## Objetivo
 
-Criar uma implementação Android verdadeiramente nativa, sem navegador, WebView ou camada Capacitor, mantendo interoperabilidade com as salas e os participantes do Voxal original.
+Criar uma implementação Android nativa, sem navegador, WebView ou camada Capacitor, mantendo interoperabilidade com as salas e os participantes do Voxal original.
 
 ## Base técnica
 
@@ -12,27 +12,31 @@ Criar uma implementação Android verdadeiramente nativa, sem navegador, WebView
 - Android nativo (sem Flutter, Java de aplicação ou layouts XML)
 - WebRTC nativo para áudio P2P
 - Cliente de sinalização compatível com PeerJS
-- Protocolo de sala compatível com o Voxal original
+- Protocolo de sala compatível com Voxal protocol v5
 - Identificador: `com.breno2840.voxal`
 
-## Compatibilidade
+## Protocolo e topologia
 
-O protocolo de aplicação atualmente documentado pelo Voxal original é a versão 5. A implementação deve acompanhar o repositório upstream e manter mudanças de protocolo aditivas e tolerantes.
+- Sinalização em estrela: anfitrião ↔ participantes por PeerJS DataConnection.
+- Áudio em malha completa: participante ↔ participante por WebRTC MediaConnection.
+- Áudio não é encaminhado por SFU.
+- Migração do anfitrião segue a cadeia autoritativa `successorIds` / `deputyId`.
+- Heartbeat do anfitrião: 2 segundos; timeout: 7 segundos.
+- Mensagens desconhecidas e campos futuros devem ser tolerados.
 
-Topologia prevista:
-- Sinalização em estrela: anfitrião ↔ participantes via PeerJS DataConnection.
-- Áudio em malha completa: participante ↔ participante via WebRTC.
-- Áudio nunca deve ser encaminhado por SFU.
-- Migração de anfitrião segue a cadeia autoritativa de sucessores publicada pelo anfitrião.
-
-Referência técnica: [Arquitetura e protocolo do Voxal](https://github.com/ErwannRobin/Voxal/blob/main/docs/architecture.md) e [migração de anfitrião](https://github.com/ErwannRobin/Voxal/blob/main/docs/host-migration.md).
+Referências:
+- [Código-fonte original](https://github.com/ErwannRobin/Voxal)
+- [Arquitetura e protocolo](https://github.com/ErwannRobin/Voxal/blob/main/src/main.js)
+- [Migração de anfitrião](https://github.com/ErwannRobin/Voxal/blob/main/docs/host-migration.md)
 
 ## Estado atual
 
-A estrutura inicial do aplicativo nativo e a compilação automatizada estão configuradas. A comunicação interoperável ainda será implementada e testada em etapas; esta base inicial não deve ser considerada uma versão funcional de chamadas.
+A base Kotlin/Compose e o primeiro codec JSON do protocolo de sala estão implementados, com testes unitários para o handshake `hello`, heartbeat, estado de participantes e tolerância a campos desconhecidos.
+
+**Ainda não há transporte PeerJS/WebSocket nem chamadas WebRTC interoperáveis.** Essa será a próxima etapa; a implementação só será considerada compatível após testes reais com o Voxal original.
 
 ## Desenvolvimento
 
-Abra o projeto no Android Studio. O workflow do GitHub Actions executa `assembleDebug` a cada atualização da branch `main`.
+Abra o projeto no Android Studio. O workflow do GitHub Actions executa `:app:assembleDebug` a cada push na branch `main`.
 
-Licença do projeto: a definir antes da primeira distribuição. Consulte a licença e as atribuições das bibliotecas utilizadas.
+A licença de distribuição do cliente será definida antes da publicação. Consulte as licenças e atribuições de todas as dependências utilizadas.

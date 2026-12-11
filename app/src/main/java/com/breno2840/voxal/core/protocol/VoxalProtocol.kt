@@ -1,14 +1,17 @@
 package com.breno2840.voxal.core.protocol
 
 /**
- * Wire-protocol constants shared with the original Voxal application.
+ * Wire-protocol constants from ErwannRobin/Voxal.
  *
- * Keep this version aligned with ErwannRobin/Voxal's PROTOCOL_VERSION.
- * Messages added here must remain additive and tolerant for mixed-version rooms.
+ * Protocol version is independent from the Android app version. Keep all
+ * additions backward-compatible: older Voxal clients ignore unknown messages.
  */
 object VoxalProtocol {
     const val VERSION = 5
     const val APP_VERSION = "0.1.0"
+
+    const val HOST_HEARTBEAT_INTERVAL_MS = 2_000L
+    const val HOST_HEARTBEAT_TIMEOUT_MS = 7_000L
 
     object Message {
         const val HELLO = "hello"
