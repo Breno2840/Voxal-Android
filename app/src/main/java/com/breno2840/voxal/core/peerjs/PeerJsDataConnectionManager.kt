@@ -1,5 +1,6 @@
 package com.breno2840.voxal.core.peerjs
 
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
