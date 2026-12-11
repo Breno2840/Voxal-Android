@@ -31,9 +31,9 @@ Referências:
 
 ## Estado atual
 
-A base Kotlin/Compose, o codec JSON do protocolo de sala e a conexão ao broker PeerJS estão implementados. O cliente solicita um ID, abre o WebSocket PeerJS e processa mensagens do broker. A primeira implementação da negociação PeerJS DataConnection também foi adicionada: cria DataChannels WebRTC confiáveis, troca SDP/ICE pelo broker e usa JSON para que o cliente original aceite a conexão.
+A base Kotlin/Compose, o codec JSON do protocolo de sala e a conexão ao broker PeerJS estão implementados. A camada PeerJS DataConnection cria DataChannels WebRTC confiáveis e negocia SDP/ICE. Conexões de saída anunciam `serialization: "json"`; conexões recebidas aceitam o padrão `binary` do PeerJS original por meio de um codec BinaryPack nativo para mensagens JSON, incluindo objetos, arrays, strings, números, booleanos e valores nulos. Também são tratados quadros de encerramento PeerJS e candidatos ICE que chegam antes do OFFER.
 
-**A interoperabilidade ainda não está concluída.** Nesta etapa, a conexão de saída anuncia `serialization: "json"`, compatível com o PeerJS original. A recepção de conexões iniciadas pelo Voxal original ainda precisa do decodificador BinaryPack, pois o `peer.connect()` atual do original usa a serialização binária padrão. Também falta integrar a camada de conexão ao fluxo de sala da interface, validar ICE/TURN em redes reais e implementar a malha de áudio WebRTC. Os testes unitários e a compilação verificam a estrutura do protocolo, mas não substituem o teste entre dois dispositivos.
+**A interoperabilidade ainda não está concluída.** O codec cobre os tipos usados pelo protocolo de sala Voxal, mas não implementa payloads binários arbitrários nem extensões BinaryPack. Ainda falta integrar a camada de conexão ao fluxo de sala da interface, validar ICE/TURN em redes reais e implementar a malha de áudio WebRTC. Os testes unitários e a compilação verificam a estrutura do protocolo, mas não substituem o teste entre dois dispositivos.
 
 ## Desenvolvimento
 
