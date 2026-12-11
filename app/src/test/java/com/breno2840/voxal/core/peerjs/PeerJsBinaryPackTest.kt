@@ -30,12 +30,12 @@ class PeerJsBinaryPackTest {
     @Test
     fun decodesPeerJsNilBooleanAndSignedIntegerMarkers() {
         val encoded = byteArrayOf(
-            0xc0.toByte(), 0xc2.toByte(), 0xc3.toByte(),
+            0x94.toByte(), 0xc0.toByte(), 0xc2.toByte(), 0xc3.toByte(),
             0xd0.toByte(), 0xff.toByte()
         )
         val decoded = PeerJsBinaryPack.decodeJson(encoded)
 
-        assertEquals("null", decoded)
+        assertEquals("[null,false,true,-1]", decoded)
     }
 
     @Test
