@@ -100,6 +100,11 @@ class PeerJsDataConnectionManager(
             })
         }
 
+        internal fun createLocalDataChannel(): DataChannel? {
+            val init = DataChannel.Init().apply { ordered = true }
+            return peerConnection.createDataChannel(label, init)
+        }
+
         fun sendJson(json: String): Boolean {
             val channel = dataChannel ?: return false
             if (channel.state() != DataChannel.State.OPEN) return false
@@ -278,8 +283,7 @@ class PeerJsDataConnectionManager(
         val connectionId = "dc_" + randomToken()
         val connection = createConnection(peerId, connectionId, connectionId, outgoing = true)
         connections[key(peerId, connectionId)] = connection
-        val init = DataChannel.Init().apply { ordered = true }
-        val channel = connection.peerConnectionForChannel().createDataChannel(connectionId, init)
+        val channel = connection.createLocalDataChannel()
             ?: run {
                 connection.close()
                 error("WebRTC could not create a DataChannel.")
@@ -431,7 +435,8 @@ internal object PeerJsDataConnectionWire {
         put("connectionId", connectionId)
         put("candidate", buildJsonObject {
             put("candidate", candidate.sdp)
-            put("sdpMid", candidate.sdpMid ?: JsonNull)
+            if (candidate.sdpMid == null) put("sdpMid", JsonNull)
+            else put("sdpMid", candidate.sdpMid)
             put("sdpMLineIndex", candidate.sdpMLineIndex)
         })
     }
