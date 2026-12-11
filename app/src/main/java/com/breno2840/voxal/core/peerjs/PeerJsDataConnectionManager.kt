@@ -26,8 +26,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  *
  * Outgoing connections deliberately advertise JSON serialization. The original
  * Voxal client accepts this PeerJS mode and sends its room protocol as UTF-8 JSON.
- * Incoming PeerJS binary serialization is reported explicitly until the matching
- * BinaryPack codec is added; it is never silently mis-decoded as JSON.
+ * Incoming PeerJS connections default to BinaryPack, which is decoded by the
+ * bundled protocol-compatible codec.
  */
 class PeerJsDataConnectionManager(
     private val signaling: PeerJsSignalingClient,
@@ -59,6 +59,7 @@ class PeerJsDataConnectionManager(
         val connectionId: String,
         val label: String,
         private val peerConnection: PeerConnection,
+        internal val serialization: String,
         private val outgoing: Boolean
     ) : AutoCloseable {
         @Volatile
@@ -94,7 +95,16 @@ class PeerJsDataConnectionManager(
                 override fun onMessage(buffer: DataChannel.Buffer) {
                     val bytes = ByteArray(buffer.data.remaining())
                     buffer.data.get(bytes)
-                    val message = bytes.toString(Charsets.UTF_8)
+                    val message = runCatching {
+                        if (serialization == "binary" || serialization == "binary-utf8") {
+                            PeerJsBinaryPack.decodeJson(bytes)
+                        } else {
+                            bytes.toString(Charsets.UTF_8)
+                        }
+                    }.getOrElse {
+                        listener.onError(peerId, "Could not decode PeerJS $serialization message.", it)
+                        return
+                    }
                     listener.onMessage(this@DataConnection, message)
                 }
             })
@@ -108,7 +118,11 @@ class PeerJsDataConnectionManager(
         fun sendJson(json: String): Boolean {
             val channel = dataChannel ?: return false
             if (channel.state() != DataChannel.State.OPEN) return false
-            val bytes = json.toByteArray(Charsets.UTF_8)
+            val bytes = if (serialization == "binary" || serialization == "binary-utf8") {
+                PeerJsBinaryPack.encodeJson(json)
+            } else {
+                json.toByteArray(Charsets.UTF_8)
+            }
             return channel.send(DataChannel.Buffer(ByteBuffer.wrap(bytes), true))
         }
 
@@ -281,7 +295,9 @@ class PeerJsDataConnectionManager(
         check(!closed.get()) { "DataConnection manager is closed." }
         require(peerId.isNotBlank()) { "Peer ID cannot be blank." }
         val connectionId = "dc_" + randomToken()
-        val connection = createConnection(peerId, connectionId, connectionId, outgoing = true)
+        val connection = createConnection(
+            peerId, connectionId, connectionId, serialization = "json", outgoing = true
+        )
         connections[key(peerId, connectionId)] = connection
         val channel = connection.createLocalDataChannel()
             ?: run {
@@ -308,7 +324,7 @@ class PeerJsDataConnectionManager(
             "OFFER" -> {
                 if (connection != null) connection.close()
                 val serialization = payload["serialization"]?.jsonPrimitive?.contentOrNull ?: "binary"
-                if (serialization != "json") {
+                if (serialization !in setOf("json", "binary", "binary-utf8")) {
                     listener.onUnsupportedSerialization(peerId, serialization)
                     return
                 }
@@ -316,7 +332,9 @@ class PeerJsDataConnectionManager(
                 val sdpType = sdp["type"]?.jsonPrimitive?.contentOrNull ?: return
                 val sdpText = sdp["sdp"]?.jsonPrimitive?.contentOrNull ?: return
                 val label = payload["label"]?.jsonPrimitive?.contentOrNull ?: connectionId
-                val incoming = createConnection(peerId, connectionId, label, outgoing = false)
+                val incoming = createConnection(
+                    peerId, connectionId, label, serialization = serialization, outgoing = false
+                )
                 connections[key(peerId, connectionId)] = incoming
                 listener.onIncomingConnection(incoming)
                 incoming.acceptOffer(sdpType, sdpText)
@@ -352,6 +370,7 @@ class PeerJsDataConnectionManager(
         peerId: String,
         connectionId: String,
         label: String,
+        serialization: String,
         outgoing: Boolean
     ): DataConnection {
         val configuration = PeerConnection.RTCConfiguration(iceServers)
@@ -386,7 +405,9 @@ class PeerJsDataConnectionManager(
         }
         val peerConnection = peerConnectionFactory.createPeerConnection(configuration, observer)
             ?: error("WebRTC could not create a PeerConnection.")
-        val connection = DataConnection(peerId, connectionId, label, peerConnection, outgoing)
+        val connection = DataConnection(
+            peerId, connectionId, label, peerConnection, serialization, outgoing
+        )
         observer.bind(connection)
         return connection
     }
