@@ -64,6 +64,48 @@ class VoxalMessageCodecTest {
         assertEquals(5, peerList.protocolVersion)
     }
 
+
+    @Test
+    fun incrementalRosterMessagesJoinRenameAndRemovePeers() {
+        val initial = codec.decodePeerList(codec.decode(
+            """{"type":"peer-list","hostId":"host","peers":[{"id":"p1","pseudo":"Alice"}],"successorIds":["p1"]}"""
+        )!!)!!
+
+        val joined = codec.applyRosterUpdate(initial, codec.decode(
+            """{"type":"peer-joined","peerId":"p2","pseudo":"Bob","pseudoColor":"#123456"}"""
+        )!!)
+        assertEquals(listOf("p1", "p2"), joined.peers.map { it.id })
+        assertEquals("Bob", joined.peers.last().pseudo)
+        assertEquals(listOf("p1"), joined.successorIds)
+
+        val renamed = codec.applyRosterUpdate(joined, codec.decode(
+            """{"type":"peer-renamed","peerId":"p2","pseudo":"Robert"}"""
+        )!!)
+        assertEquals("Robert", renamed.peers.last().pseudo)
+        assertEquals("#123456", renamed.peers.last().pseudoColor)
+
+        val removed = codec.applyRosterUpdate(renamed, codec.decode(
+            """{"type":"peer-left","peerId":"p1"}"""
+        )!!)
+        assertEquals(listOf("p2"), removed.peers.map { it.id })
+        assertEquals(listOf("p1"), removed.successorIds)
+    }
+
+    @Test
+    fun rosterUpdatesIgnoreUnknownPeersAndMalformedPeerIds() {
+        val initial = codec.decodePeerList(codec.decode(
+            """{"type":"peer-list","peers":[{"id":"p1","pseudo":"Alice"}]}"""
+        )!!)!!
+        val unknown = codec.applyRosterUpdate(initial, codec.decode(
+            """{"type":"peer-renamed","peerId":"missing","pseudo":"Nobody"}"""
+        )!!)
+        val malformed = codec.applyRosterUpdate(initial, codec.decode(
+            """{"type":"peer-left","peerId":""}"""
+        )!!)
+        assertEquals(initial, unknown)
+        assertEquals(initial, malformed)
+    }
+
     @Test
     fun malformedOrUntypedMessagesAreIgnored() {
         assertNull(codec.decode("not-json"))
