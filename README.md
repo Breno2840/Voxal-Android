@@ -40,3 +40,10 @@ A base Kotlin/Compose e o primeiro codec JSON do protocolo de sala estão implem
 Abra o projeto no Android Studio. O workflow do GitHub Actions executa `:app:assembleDebug` a cada push na branch `main`.
 
 A licença de distribuição do cliente será definida antes da publicação. Consulte as licenças e atribuições de todas as dependências utilizadas.
+
+
+## PeerJS signaling transport
+
+The first native broker layer follows the original Voxal-bundled PeerJS **1.5.4** conventions: PeerServer ID allocation (`/peerjs/peerjs/id`), the `/peerjs` WebSocket endpoint, `OPEN` broker notification, JSON signaling frames and the five-second broker heartbeat. The transport is separate from the Voxal room-message codec.
+
+This is not yet a complete PeerJS client: DataConnection SDP negotiation, ICE candidate routing, remote peer lifecycle and the WebRTC audio mesh remain to be implemented and tested against the original app. A successful WebSocket connection alone does not establish room interoperability.
