@@ -19,7 +19,8 @@ class PeerJsWireProtocolTest {
     @Test
     fun defaultWebSocketUrlUsesPeerJsBrokerPathAndQuery() {
         val url = PeerJsWireProtocol.webSocketUrl(PeerJsSignalingClient.Config(), "room-id", "token-123")
-        assertEquals("wss", url.scheme)
+        // OkHttp accepts an HTTPS request URL and upgrades it to WSS in newWebSocket().
+        assertEquals("https", url.scheme)
         assertEquals("0.peerjs.com", url.host)
         assertEquals("/peerjs", url.encodedPath)
         assertEquals("peerjs", url.queryParameter("key"))
